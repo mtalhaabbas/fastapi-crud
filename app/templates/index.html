@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow Studio - FastAPI SQLite CRUD Hub</title>
+  <meta name="description" content="A high-performance modern task and project management suite powered by FastAPI and SQLite.">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Custom Glassmorphism Styles -->
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+
+  <!-- Main Sticky Header -->
+  <header class="app-header">
+    <div class="container header-content">
+      <div class="brand">
+        <div class="logo-icon">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div class="brand-text">
+          <h1>TaskFlow Studio</h1>
+          <span>FastAPI + SQLite Engine</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a href="/docs" target="_blank" class="docs-link" title="Open Interactive OpenAPI Swagger Docs">
+          <i class="fa-solid fa-code"></i> API Docs
+        </a>
+        <button id="theme-toggle" class="btn-icon" title="Toggle Light/Dark Theme">
+          <i class="fa-solid fa-sun"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Application Body Container -->
+  <main class="container">
+    
+    <!-- Dashboard Stats Summary -->
+    <section class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-info">
+          <h3>Total Tasks</h3>
+          <div id="stat-total" class="stat-value">0</div>
+        </div>
+        <div class="stat-icon">
+          <i class="fa-solid fa-list-check"></i>
+        </div>
+      </div>
+
+      <div class="stat-card completed">
+        <div class="stat-info">
+          <h3>Completed</h3>
+          <div id="stat-completed" class="stat-value">0</div>
+        </div>
+        <div class="stat-icon">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+      </div>
+
+      <div class="stat-card in-progress">
+        <div class="stat-info">
+          <h3>In Progress</h3>
+          <div id="stat-in-progress" class="stat-value">0</div>
+        </div>
+        <div class="stat-icon">
+          <i class="fa-solid fa-spinner"></i>
+        </div>
+      </div>
+
+      <div class="stat-card pending">
+        <div class="stat-info">
+          <h3>Pending</h3>
+          <div id="stat-pending" class="stat-value">0</div>
+        </div>
+        <div class="stat-icon">
+          <i class="fa-solid fa-clock"></i>
+        </div>
+      </div>
+
+      <div class="stat-card urgent">
+        <div class="stat-info">
+          <h3>High Priority</h3>
+          <div id="stat-urgent" class="stat-value">0</div>
+        </div>
+        <div class="stat-icon">
+          <i class="fa-solid fa-fire"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls & Filters Toolbar -->
+    <section class="toolbar">
+      <div class="toolbar-top">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="search-input" placeholder="Search tasks by title, description, or tag...">
+        </div>
+
+        <div class="filter-group">
+          <div class="select-wrapper">
+            <select id="filter-category">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+
+          <div class="select-wrapper">
+            <select id="filter-status">
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div class="select-wrapper">
+            <select id="filter-priority">
+              <option value="all">All Priorities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+
+          <div class="select-wrapper">
+            <select id="sort-by">
+              <option value="created_at:desc">Newest First</option>
+              <option value="created_at:asc">Oldest First</option>
+              <option value="due_date:asc">Due Date (Earliest)</option>
+              <option value="priority:desc">Priority (High to Low)</option>
+              <option value="title:asc">Title (A-Z)</option>
+            </select>
+          </div>
+
+          <div class="view-toggle">
+            <button id="view-grid-btn" class="view-btn active" title="Grid View">
+              <i class="fa-solid fa-border-all"></i>
+            </button>
+            <button id="view-list-btn" class="view-btn" title="List View">
+              <i class="fa-solid fa-list"></i>
+            </button>
+          </div>
+
+          <button id="open-create-modal" class="btn-primary">
+            <i class="fa-solid fa-plus"></i> New Task
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tasks Items Output Container -->
+    <section id="tasks-container" class="tasks-grid">
+      <!-- Dynamically populated via JS -->
+    </section>
+
+  </main>
+
+  <!-- Create / Edit Task Modal Overlay -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h2 id="modal-title">Create New Task</h2>
+        <button id="close-modal" class="btn-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="task-form">
+        <input type="hidden" id="task-id">
+
+        <div class="form-group">
+          <label for="task-title-input">Task Title *</label>
+          <input type="text" id="task-title-input" class="form-control" placeholder="e.g. Build SQLite ORM Models" required>
+        </div>
+
+        <div class="form-group">
+          <label for="task-desc-input">Description</label>
+          <textarea id="task-desc-input" class="form-control" placeholder="Detailed notes or requirements..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-category-input">Category</label>
+            <input type="text" id="task-category-input" class="form-control" placeholder="General, Feature, Bug, Design" value="General">
+          </div>
+
+          <div class="form-group">
+            <label for="task-priority-input">Priority</label>
+            <select id="task-priority-input" class="form-control">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-status-input">Status</label>
+            <select id="task-status-input" class="form-control">
+              <option value="pending" selected>Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="task-duedate-input">Due Date</label>
+            <input type="date" id="task-duedate-input" class="form-control">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancel-modal" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Popup Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- JavaScript Client -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
